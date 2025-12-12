@@ -185,6 +185,7 @@ body.no-scroll {
     align-items: center;
     justify-content: space-between;
     position: relative;
+    margin: 0 auto;
 }
 
 /* Logo */
@@ -860,7 +861,7 @@ body.no-scroll {
 .faq-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 60px;
+    gap: 40px;
     position: relative;
 }
 
@@ -894,9 +895,10 @@ body.no-scroll {
 }
 
 .faq-accordion-item {
-    margin-bottom: 24px;
+    margin-bottom: 12px;
     position: relative;
     z-index: 1;
+    border-radius: 16px;
 }
 
 .faq-border-mask {
@@ -917,7 +919,7 @@ body.no-scroll {
     left: -50%;
     width: 200%;
     height: 200%;
-    background: conic-gradient(from var(--gradient-angle), transparent 20%, #005bff 50%, transparent 80%);
+    background: conic-gradient(from var(--gradient-angle), transparent 20%, var(--brand-blue-light) 50%, transparent 80%);
     animation: rotation 4s linear infinite;
 }
 
@@ -937,7 +939,7 @@ body.no-scroll {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 24px;
+    padding: 20px 24px;
     cursor: pointer;
     user-select: none;
 }
@@ -980,10 +982,10 @@ body.no-scroll {
 }
 
 .faq-body {
-    padding: 0 24px 24px 24px;
+    padding: 0 24px 20px 24px;
     color: #64748b;
-    line-height: 1.8;
-    font-size: 16px;
+    line-height: 1.7;
+    font-size: 15px;
 }
 
 .tabs-header-section {
@@ -1424,7 +1426,7 @@ body.no-scroll {
 @media (max-width: 991px) {
     .faq-grid {
         grid-template-columns: 1fr;
-        gap: 40px;
+        gap: 30px;
     }
 
     .faq-title-col {
@@ -1479,4 +1481,17 @@ body.no-scroll {
 /* 3. Header (Ensure it stays under the mobile menu overlay if needed) */
 .site-header {
     z-index: 10000 !important;
+}
+
+/* 1. Z-INDEX FIXES (ADD TO BOTTOM) */
+.mobile-menu-drawer,
+.mobile-backdrop,
+.floating-form-overlay,
+.modal-overlay {
+    /* Assuming your careers modal uses this class */
+    z-index: 10000 !important;
+}
+
+#floating-chat-trigger {
+    z-index: 9990 !important;
 }

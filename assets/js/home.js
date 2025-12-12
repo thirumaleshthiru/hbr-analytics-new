@@ -2,7 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    // ===================== HERO CANVAS ANIMATION =====================
+    // ===================== 1. HERO CANVAS ANIMATION =====================
     const canvas = document.getElementById('heroCanvas');
     if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -81,106 +81,142 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ===================== SERVICES TABS (FLOATING PILL ANIMATION) =====================
-    const tabContainer = document.querySelector('.services-tab-list');
+    // ===================== 2. SERVICES TABS & STACK CARDS LOGIC =====================
+    // (Fixed: Removed nested DOMContentLoaded)
+
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tracker = document.querySelector('.tab-tracker');
-    const tabContents = document.querySelectorAll('.service-tab-content');
+    const cards = document.querySelectorAll('.service-stack-card');
 
-    // Function 1: Move the Floating Pill
-    function moveTracker(btn) {
-        if (!btn || !tracker || !tabContainer) return;
+    if (tabBtns.length > 0 && cards.length > 0) {
 
-        const left = btn.offsetLeft;
-        const top = btn.offsetTop;
-        const width = btn.offsetWidth;
-        const height = btn.offsetHeight;
-
-        tracker.style.width = `${width}px`;
-        tracker.style.height = `${height}px`;
-        tracker.style.transform = `translate(${left}px, ${top}px)`;
-    }
-
-    // Function 2: Switch Content
-    function switchContent(targetId) {
-        tabContents.forEach(content => {
-            content.classList.remove('active');
-            content.style.display = 'none';
-        });
-
-        const targetContent = document.querySelector(targetId);
-        if (targetContent) {
-            targetContent.style.display = 'flex'; // Ensure Flex layout is restored
-            setTimeout(() => {
-                targetContent.classList.add('active');
-            }, 10);
+        // 1. Move Tracker
+        function moveTracker(btn) {
+            if (!btn || !tracker) return;
+            // Added offsetLeft/Top calculation to ensure it aligns relative to container
+            tracker.style.width = `${btn.offsetWidth}px`;
+            tracker.style.height = `${btn.offsetHeight}px`;
+            tracker.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
         }
-    }
 
-    // --- FIX: ROBUST INITIALIZATION ---
-    function initTabs() {
-        const initialActive = document.querySelector('.tab-btn.active');
-        if (initialActive) {
-            // Disable animation for instant snap
+        // 2. Switch Card
+        function switchCard(targetId) {
+            cards.forEach(card => {
+                card.classList.remove('active');
+                card.style.display = 'none';
+            });
+            const target = document.querySelector(targetId);
+            if (target) {
+                target.style.display = ''; // Clear inline display to let CSS grid/flex work
+                // Small timeout to allow display change to register before animating opacity
+                setTimeout(() => target.classList.add('active'), 10);
+            }
+        }
+
+        // 3. Init Tabs (Font-Safe Version)
+        function initTabTracker() {
+            const initialActive = document.querySelector('.tab-btn.active');
+
+            // Safety Check
+            if (!initialActive || !tracker) return;
+
+            // 1. Disable animation instantly to prevent "sliding" effect on load
             tracker.style.transition = 'none';
-            moveTracker(initialActive);
+
+            // 2. Calculate Position
+            const width = initialActive.offsetWidth;
+            const height = initialActive.offsetHeight;
+            const left = initialActive.offsetLeft;
+            const top = initialActive.offsetTop;
+
+            // 3. Apply Position
+            tracker.style.width = `${width}px`;
+            tracker.style.height = `${height}px`;
+            tracker.style.transform = `translate(${left}px, ${top}px)`;
             tracker.style.opacity = '1';
 
+            // 4. Show Initial Card Content
             const targetId = initialActive.getAttribute('data-target');
-            if (targetId) switchContent(targetId);
+            const target = document.querySelector(targetId);
+            if (target) {
+                target.style.display = '';
+                target.classList.add('active');
+            }
 
-            // Re-enable animation shortly after
+            // 5. Re-enable animation after a small delay
             setTimeout(() => {
-                tracker.style.transition = 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                tracker.style.transition = 'all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
             }, 100);
         }
+
+        // Run Immediately (Visual ASAP)
+        initTabTracker();
+
+        // Run AGAIN when fonts are fully loaded (Fixes the overlap bug)
+        document.fonts.ready.then(initTabTracker);
+
+        // Run AGAIN on window load (Safety net)
+        window.addEventListener('load', initTabTracker);
+
+        // 4. Tab Click Events
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault(); // Prevent jump
+                tabBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                moveTracker(btn);
+                const targetId = btn.getAttribute('data-target');
+                switchCard(targetId);
+            });
+        });
+
+        // 5. Resize Handler (Keep tracker aligned)
+        window.addEventListener('resize', () => {
+            const activeBtn = document.querySelector('.tab-btn.active');
+            if (activeBtn) {
+                if (tracker) {
+                    tracker.style.transition = 'none';
+                    moveTracker(activeBtn);
+                    setTimeout(() => tracker.style.transition = 'all 0.5s ease', 100);
+                }
+            }
+        });
+
+        // --- STACK CARD VIEW MORE/LESS LOGIC ---
+        const stackBtns = document.querySelectorAll('.stack-btn');
+
+        stackBtns.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const content = this.closest('.stack-content');
+                const revealSection = content.querySelector('.stack-reveal');
+                const btnText = this.querySelector('.btn-text');
+                const icon = this.querySelector('i');
+
+                const isOpen = revealSection.classList.contains('open');
+
+                if (!isOpen) {
+                    revealSection.classList.add('open');
+                    this.classList.add('active');
+                    btnText.textContent = "View Less";
+                    if (icon) icon.className = 'fas fa-chevron-up';
+                } else {
+                    revealSection.classList.remove('open');
+                    this.classList.remove('active');
+                    btnText.textContent = "View More";
+                    if (icon) icon.className = 'fas fa-chevron-down';
+                }
+            });
+        });
     }
 
-    // Run initialization immediately
-    initTabs();
-
-    // Run AGAIN when window fully loads (Fixes the overlapping issue)
-    window.addEventListener('load', () => {
-        initTabs();
-    });
-
-    // Run AGAIN after a short delay (Safety net for slow font loading)
-    setTimeout(initTabs, 500);
-
-
-    // Click Listeners
-    tabBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const clickedBtn = e.currentTarget;
-            const targetId = clickedBtn.getAttribute('data-target');
-
-            tabBtns.forEach(b => b.classList.remove('active'));
-            clickedBtn.classList.add('active');
-
-            moveTracker(clickedBtn);
-            switchContent(targetId);
-        });
-    });
-
-    // Resize Handler
-    window.addEventListener('resize', () => {
-        const activeBtn = document.querySelector('.tab-btn.active');
-        if (activeBtn) {
-            tracker.style.transition = 'none';
-            moveTracker(activeBtn);
-            setTimeout(() => {
-                tracker.style.transition = 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
-            }, 50);
-        }
-    });
-
-    // ===================== OTHER SCRIPTS =====================
+    // ===================== 3. OTHER SCRIPTS (Smooth Scroll, Solutions Tabs) =====================
 
     // Smooth Scroll
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             const href = this.getAttribute('href');
-            if (href === '#') return;
+            if (href === '#' || href === '') return;
+            // Only scroll if target exists
             const target = document.querySelector(href);
             if (target) {
                 e.preventDefault();
@@ -189,93 +225,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ===================== SHOW MORE LOGIC (SMOOTH FADE IN/OUT) =====================
-    const showMoreBtns = document.querySelectorAll('.show-more-btn');
+    // Solutions Tabs Logic (The bottom section)
+    const tabButtons = document.querySelectorAll('.tab-nav-item');
+    const tabPanes = document.querySelectorAll('.tab-pane-custom');
 
-    if (showMoreBtns.length > 0) {
-        showMoreBtns.forEach(btn => {
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
+    if (tabButtons.length > 0) {
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function () {
+                const tabId = this.getAttribute('data-tab');
 
-                const parent = this.closest('.service-info');
-                const shortDesc = parent.querySelector('.service-desc-short');
-                const fullDesc = parent.querySelector('.service-desc-full');
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabPanes.forEach(pane => pane.classList.remove('active'));
 
-                const isExpanding = shortDesc.style.display !== 'none';
+                this.classList.add('active');
 
-                if (isExpanding) {
-                    // --- OPENING (Show More) ---
-
-                    // 1. Fade out short text immediately
-                    shortDesc.style.opacity = '0';
-
-                    // 2. Wait tiny bit, then hide short & slide down full
-                    setTimeout(() => {
-                        shortDesc.style.display = 'none';
-
-                        // Prepare full text for animation
-                        fullDesc.style.display = 'block';
-                        // Force Reflow
-                        void fullDesc.offsetWidth;
-                        // Trigger Slide Down
-                        fullDesc.classList.add('wipe-reveal');
-                    }, 200); // Fast fade out
-
-                    this.innerHTML = 'Show Less <i class="fas fa-chevron-up"></i>';
-
-                } else {
-                    // --- CLOSING (Show Less) ---
-
-                    // 1. Slide Up Full Text
-                    fullDesc.classList.remove('wipe-reveal');
-
-                    // 2. Wait for slide up (500ms), then show Short Text
-                    setTimeout(() => {
-                        fullDesc.style.display = 'none';
-
-                        // Prepare short text (invisible first)
-                        shortDesc.style.display = 'block';
-                        shortDesc.style.opacity = '0';
-
-                        // Force Reflow
-                        void shortDesc.offsetWidth;
-
-                        // 3. Gently Fade In Short Text
-                        shortDesc.style.opacity = '1';
-                    }, 500); // Matches CSS transition time (0.5s)
-
-                    this.innerHTML = 'Show More <i class="fas fa-chevron-down"></i>';
+                const activePane = document.getElementById(tabId);
+                if (activePane) {
+                    activePane.classList.add('active');
+                    const serviceCards = activePane.querySelectorAll('.service-card');
+                    serviceCards.forEach((card, index) => {
+                        if (index === 0) card.classList.add('active');
+                        else card.classList.remove('active');
+                    });
                 }
             });
         });
     }
 
-    // Solutions Tabs Logic
-    const tabButtons = document.querySelectorAll('.tab-nav-item');
-    const tabPanes = document.querySelectorAll('.tab-pane-custom');
-
-    tabButtons.forEach(button => {
-        button.addEventListener('click', function () {
-            const tabId = this.getAttribute('data-tab');
-
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-            tabPanes.forEach(pane => pane.classList.remove('active'));
-
-            this.classList.add('active');
-
-            const activePane = document.getElementById(tabId);
-            if (activePane) {
-                activePane.classList.add('active');
-                const serviceCards = activePane.querySelectorAll('.service-card');
-                serviceCards.forEach((card, index) => {
-                    if (index === 0) card.classList.add('active');
-                    else card.classList.remove('active');
-                });
-            }
-        });
-    });
-
+    // Interactive Service Cards inside Solutions Tabs
     const allTabPanes = document.querySelectorAll('.tab-pane-custom');
     allTabPanes.forEach(pane => {
         const serviceCards = pane.querySelectorAll('.service-card');
